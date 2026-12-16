@@ -30,7 +30,7 @@ from collections import deque
 import pygame
 
 from problem import TreasureHuntProblem
-
+from minimax import run_minimax_game
 # Keep the window crisp on high-DPI Windows screens
 if sys.platform == "win32":
     try:
@@ -140,12 +140,16 @@ LOCAL_NAMES = ["Hill Climbing", "Sim. Annealing", "Genetic Algo"]
 
 UNINFORMED_RECTS = dict(zip(UNINFORMED_NAMES, split_row(4, SIDE_Y + 36, 26)))
 HEURISTIC_RECTS = dict(zip(HEURISTIC_NAMES, split_row(2, SIDE_Y + 68, 26)))
-LOCAL_RECTS = dict(zip(LOCAL_NAMES, split_row(3, SIDE_Y + 100, 26)))
+
+LOCAL_ROW_RECTS = split_row(4, SIDE_Y + 100, 26)
+LOCAL_RECTS = dict(zip(LOCAL_NAMES, LOCAL_ROW_RECTS[:3]))
+MINIMAX_RECTS = {"Minimax": LOCAL_ROW_RECTS[3]}
 
 ALGO_RECTS = {}
 ALGO_RECTS.update(UNINFORMED_RECTS)
 ALGO_RECTS.update(HEURISTIC_RECTS)
 ALGO_RECTS.update(LOCAL_RECTS)
+ALGO_RECTS.update(MINIMAX_RECTS)
 
 # Section 2: controls (Play, Pause, Walk, Reset)
 PLAY_RECT, PAUSE_RECT, WALK_RECT, RESET_RECT = split_row(4, SIDE_Y + 138, 34)
@@ -250,6 +254,11 @@ steps_per_frame = 3
 search_generator = None
 search_start_time = 0.0
 
+minimax_history = []
+minimax_frame_index = 0
+minimax_playback = False
+minimax_result = ""
+
 
 # ---------------------------------------------------------------------
 # Helpers
@@ -301,6 +310,8 @@ def prune_loops(path_states):
 
 
 def reset_search():
+    global minimax_history, minimax_frame_index
+    global minimax_playback, minimax_result
     global running_search, paused, search_finished, error_message
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
     global path_cost, execution_time
@@ -324,6 +335,11 @@ def reset_search():
     agent_walking = False
     agent_path_index = 0
     walk_progress = 0.0
+
+    minimax_history = []
+    minimax_frame_index = 0
+    minimax_playback = False
+    minimax_result = ""
 
 
 # ---------------------------------------------------------------------
@@ -737,16 +753,63 @@ ALGORITHMS = {
 }
 
 
+
 def start_search():
     global running_search, search_generator, search_start_time
+    global path, path_cost, execution_time
+    global nodes_expanded, nodes_generated, frontier_size, max_frontier
+    global minimax_history, minimax_frame_index
+    global minimax_playback, minimax_result
 
     reset_search()
+
+    if algorithm == "Minimax":
+        search_start_time = time.perf_counter()
+
+        game = run_minimax_game(
+            problem,
+            depth=4,
+            max_turns=120,
+        )
+
+        execution_time = time.perf_counter() - search_start_time
+
+        minimax_history = game["history"]
+        minimax_result = game["result"]
+        minimax_frame_index = 0
+
+        # Build the player's route for display
+        path = []
+
+        for frame in minimax_history:
+            state = frame["player_state"]
+
+            if not path or path[-1] != state:
+                path.append(state)
+
+        path_cost = sum(
+            problem.step_costs[problem.grid[s[0]][s[1]]]
+            for s in path[1:]
+        )
+
+        nodes_expanded = game["turns"]
+        nodes_generated = len(minimax_history)
+        frontier_size = 0
+        max_frontier = 0
+
+        minimax_playback = True
+        running_search = True
+
+        return
+
     search_generator = ALGORITHMS[algorithm]()
     search_start_time = time.perf_counter()
     running_search = True
 
 
+
 def update_search():
+    global minimax_frame_index, minimax_playback
     global path, path_cost, execution_time
     global search_finished, running_search, error_message
     global agent_walking, agent_path_index, walk_progress
@@ -754,30 +817,51 @@ def update_search():
     if not running_search or paused or search_finished:
         return
 
+    # Minimax playback
+    if algorithm == "Minimax":
+        advance = max(1, steps_per_frame // 3)
+
+        minimax_frame_index = min(
+            minimax_frame_index + advance,
+            len(minimax_history) - 1,
+        )
+
+        if minimax_frame_index >= len(minimax_history) - 1:
+            minimax_playback = False
+            running_search = False
+            search_finished = True
+
+        return
+
+    # Normal search algorithms
     for _ in range(steps_per_frame):
         try:
             next(search_generator)
+
         except StopIteration as exc:
             path = exc.value if exc.value else []
+
             path_cost = sum(
-                problem.step_costs[problem.grid[s[0]][s[1]]] for s in path[1:]
+                problem.step_costs[problem.grid[s[0]][s[1]]]
+                for s in path[1:]
             )
+
             execution_time = time.perf_counter() - search_start_time
             search_finished = True
             running_search = False
 
-            # Automatically start walking along the discovered path to the goal
             if path:
                 agent_walking = True
                 agent_path_index = 0
                 walk_progress = 0.0
+
             break
+
         except Exception as exc:
             error_message = str(exc)
             search_finished = True
             running_search = False
             break
-
 
 def update_agent_walk():
     """Smoothly moves the agent icon/sprite along the path to the exit."""
@@ -896,46 +980,126 @@ def draw_maze():
     pygame.draw.circle(screen, (255, 255, 255), start_center, max(3, radius - 2), 1)
 
     # 3. Determine Agent Position (during idle, exploring, or walking along path)
-    if path:
+    
+    # 3. Determine Agent Position
+    is_minimax = algorithm == "Minimax" and bool(minimax_history)
+
+    if is_minimax:
+        frame_index = min(
+            minimax_frame_index,
+            len(minimax_history) - 1
+        )
+
+        current_frame = minimax_history[frame_index]
+
+        player_state = current_frame["player_state"]
+        guardian_pos = current_frame["guardian_pos"]
+
+        agent_cx, agent_cy = cell_center(
+            player_state[0],
+            player_state[1]
+        )
+
+    elif path:
         if agent_walking and len(path) > 1 and agent_path_index < len(path) - 1:
             s0 = path[agent_path_index]
             s1 = path[agent_path_index + 1]
+
             r = s0[0] + (s1[0] - s0[0]) * walk_progress
             c = s0[1] + (s1[1] - s0[1]) * walk_progress
+
             agent_cx = GRID_X + c * CELL + CELL / 2.0
             agent_cy = GRID_Y + r * CELL + CELL / 2.0
         else:
             target_idx = min(agent_path_index, len(path) - 1)
-            agent_cx, agent_cy = cell_center(*cell_of(path[target_idx]))
+            agent_cx, agent_cy = cell_center(
+                *cell_of(path[target_idx])
+            )
+
     elif running_search and explored:
-        # During exploration: the agent sprite IS the active explorer traversing the maze
-        agent_cx, agent_cy = cell_center(*cell_of(explored[-1]))
+        agent_cx, agent_cy = cell_center(
+            *cell_of(explored[-1])
+        )
+
     else:
-        # Idle at start
         agent_cx, agent_cy = cell_center(*cell_of(START))
 
-    # 4. Render the Agent (Image sprite ALWAYS takes priority over the icon!)
+    # 4. Render the Player
     if agent_sprite:
         screen.blit(
             agent_sprite,
-            (int(agent_cx - CELL / 2.0), int(agent_cy - CELL / 2.0)),
+            (
+                int(agent_cx - CELL / 2.0),
+                int(agent_cy - CELL / 2.0),
+            ),
         )
     else:
-        color = RED if running_search else CYAN
-        pygame.draw.circle(screen, color, (int(agent_cx), int(agent_cy)), radius)
-        pygame.draw.circle(screen, (255, 255, 255), (int(agent_cx), int(agent_cy)), radius, 2)
+        color = CYAN if is_minimax else (RED if running_search else CYAN)
+
+        pygame.draw.circle(
+            screen,
+            color,
+            (int(agent_cx), int(agent_cy)),
+            radius,
+        )
+
+        pygame.draw.circle(
+            screen,
+            (255, 255, 255),
+            (int(agent_cx), int(agent_cy)),
+            radius,
+            2,
+        )
+
+    # 5. Render the Guardian
+    if is_minimax:
+        guardian_cx, guardian_cy = cell_center(*guardian_pos)
+
+        marker_size = max(6, CELL - 4)
+
+        guardian_rect = pygame.Rect(
+            guardian_cx - marker_size // 2,
+            guardian_cy - marker_size // 2,
+            marker_size,
+            marker_size,
+        )
+
+        pygame.draw.rect(
+            screen,
+            RED,
+            guardian_rect,
+            border_radius=3,
+        )
+
+        pygame.draw.line(
+            screen,
+            (255, 255, 255),
+            (guardian_rect.left + 2, guardian_rect.top + 2),
+            (guardian_rect.right - 2, guardian_rect.bottom - 2),
+            2,
+        )
+
+        pygame.draw.line(
+            screen,
+            (255, 255, 255),
+            (guardian_rect.right - 2, guardian_rect.top + 2),
+            (guardian_rect.left + 2, guardian_rect.bottom - 2),
+            2,
+        )
+
 
 
 def draw_legend():
     y = GRID_Y + GRID_H + 18
     entries = [
-        ("agent", CYAN, "Agent"),
-        ("goal", ORANGE, "Goal"),
-        ("box", blend(FLOOR, EXPLORED, 0.5), "Explored"),
-        ("box", PATH, "Path"),
-        ("box", SAND, "Sand (3)"),
-        ("box", MUD, "Mud (5)"),
-    ]
+    ("agent", CYAN, "Player"),
+    ("guardian", RED, "Guardian"),
+    ("goal", ORANGE, "Exit"),
+    ("box", blend(FLOOR, EXPLORED, 0.5), "Explored"),
+    ("box", PATH, "Path"),
+    ("box", SAND, "Sand (3)"),
+    ("box", MUD, "Mud (5)"),
+]
 
     x = GRID_X
     limit = GRID_X + max(GRID_W, 480)
@@ -949,6 +1113,27 @@ def draw_legend():
             screen.blit(agent_mini, (x, y + 1))
         elif kind == "goal" and goal_mini:
             screen.blit(goal_mini, (x, y + 1))
+        elif kind == "guardian":
+            pygame.draw.rect(
+                screen,
+                RED,
+                (x, y + 2, 13, 13),
+                border_radius=3,
+            )
+            pygame.draw.line(
+                screen,
+                (255, 255, 255),
+                (x + 3, y + 5),
+                (x + 10, y + 12),
+                2,
+            )
+            pygame.draw.line(
+                screen,
+                (255, 255, 255),
+                (x + 10, y + 5),
+                (x + 3, y + 12),
+                2,
+            )
         elif kind in ("agent", "goal"):
             pygame.draw.circle(screen, color, (x + 6, y + 8), 6)
         else:
@@ -1003,7 +1188,15 @@ def draw_right_panel():
 
     for name, rect in ALGO_RECTS.items():
         if name == algorithm:
-            color = CYAN if name in HEURISTIC_NAMES else (PURPLE if name in LOCAL_NAMES else BLUE)
+            if name == "Minimax":
+                color = ORANGE
+            elif name in HEURISTIC_NAMES:
+                color = CYAN
+            elif name in LOCAL_NAMES:
+                color = PURPLE
+            else:
+                color = BLUE
+
             button(name, rect, color, (255, 255, 255), face=algo_btn_font)
         else:
             button(name, rect, NEUTRAL, TEXT, face=algo_btn_font)
