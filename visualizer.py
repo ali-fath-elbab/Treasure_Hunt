@@ -234,3 +234,25 @@ def plot_metrics_comparison(results, output_path="results/metrics_comparison.png
     plt.tight_layout(rect=[0, 0, 1, 0.95])
     plt.savefig(output_path, dpi=200)
     plt.close(fig)
+
+
+def plot_local_search_convergence(results, output_path="results/local_search_convergence.png"):
+    """Plot the recorded best-so-far objective/fitness for one fixed-seed run."""
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    local_results = [r for r in results if r.get("convergence_history")]
+    fig, axes = plt.subplots(1, len(local_results), figsize=(5 * len(local_results), 4))
+    axes = np.atleast_1d(axes)
+
+    for ax, result in zip(axes, local_results):
+        history = result["convergence_history"]
+        is_ga = "Genetic" in result["algorithm"]
+        ax.plot(range(1, len(history) + 1), history, color=_get_algorithm_color(result["algorithm"]))
+        ax.set_title(result["algorithm"], fontweight="bold")
+        ax.set_xlabel("Generation" if is_ga else "Iteration")
+        ax.set_ylabel("Best fitness (higher is better)" if is_ga else "Best heuristic value (lower is better)")
+        ax.grid(alpha=0.35, linestyle="--")
+
+    fig.suptitle("Local Search Convergence (fixed seed 42)", fontweight="bold")
+    plt.tight_layout(rect=[0, 0, 1, 0.92])
+    plt.savefig(output_path, dpi=200)
+    plt.close(fig)

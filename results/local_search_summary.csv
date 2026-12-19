@@ -1,0 +1,4 @@
+Algorithm,Runs,Success_Rate_Percent,Best_Successful_Path_Cost,Average_Successful_Path_Cost,Worst_Successful_Path_Cost,Average_Execution_Time_ms
+Hill Climbing,10,100.0,98,102.8,110,2.314239999759593
+Simulated Annealing,10,100.0,120,161.6,200,9.048360000451794
+Genetic Algorithm,10,100.0,104,109,124,62.77821000003314

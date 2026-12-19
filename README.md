@@ -101,8 +101,8 @@ Run on the standard 40x40 deterministic Treasure Hunt map:
 python main.py
 ```
 Outputs generated in `./results/`:
-- `results/all_algorithms_metrics.csv` — Full quantitative comparison table.
-- `results/explored_paths.png` — 3x3 subplot grid showing explored state heatmaps and solution paths.
+- `results/all_algorithms_metrics.csv` — Full quantitative comparison table, including both heuristic configurations.
+- `results/explored_paths.png` — Subplot grid showing explored state heatmaps and solution paths.
 - `results/metrics_comparison.png` — 2x2 comparison bar charts across cost, search effort, memory, and runtime.
 
 ### Interactive Pygame Visualizer Dashboard
@@ -112,3 +112,15 @@ python Game.py
 - Select any of the 9 search algorithms.
 - Click **Play**, **Pause**, or **Reset**.
 - Adjust exploration playback speed dynamically using `+` and `-` buttons or `UP`/`DOWN` arrow keys.
+
+## Phase II additions
+
+- `main.py` runs Greedy Best-First Search and A* with both Manhattan and Euclidean distance. Both are admissible and consistent here because a cardinal move costs at least 1; Manhattan is generally more informative on this 4-connected grid.
+- Hill Climbing uses up to 50 random restarts and 1,000 steps per restart. Simulated Annealing uses `T0=30`, `alpha=0.9992`, `Tmin=0.0001`, and 20,000 steps. The Genetic Algorithm uses a population of 60, up to 120 generations, chromosome length 140, tournament selection, one-point crossover, elitism, and mutation rate 0.20.
+- The benchmark separately performs ten fixed-seed (`0` through `9`) trials for every local-search method. `results/local_search_trials.csv` stores each run and `results/local_search_summary.csv` reports success rate plus the best, average, and worst successful costs; failed runs are excluded from cost aggregates.
+- `results/local_search_convergence.png` shows best-so-far heuristic value for Hill Climbing and Simulated Annealing, and best fitness for the Genetic Algorithm (representative fixed seed `42`). `results/nine_algorithm_comparison.csv` contains the required one-row-per-algorithm comparison of runtime, memory proxy, cost, completeness, optimality, and correctly labelled search effort. The Manhattan Greedy/A* configurations are the comparison baseline; the Euclidean runs remain in `all_algorithms_metrics.csv`.
+- `phase1_metrics.csv` is retained as the historical Phase I snapshot and is not overwritten by the Phase II benchmark.
+
+## Minimax bonus
+
+`Game.py` retains its existing Minimax/Alpha-Beta GUI option. The player maximizes proximity to the exit while separation from the guardian is rewarded; the guardian minimizes the same score. Terminal capture and exit checks occur before depth evaluation, and Alpha-Beta pruning is applied without changing the existing controls or playback.

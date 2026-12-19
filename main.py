@@ -1,12 +1,13 @@
 
 import csv
 import os
+from statistics import mean
 
 from problem import TreasureHuntProblem
 from uninformed import bfs, dfs, ucs, ids
-from informed import greedy_best_first, astar
+from informed import greedy_best_first, astar, manhattan_distance, euclidean_distance
 from local_search import hill_climbing, simulated_annealing, genetic_algorithm
-from visualizer import plot_explored_and_paths, plot_metrics_comparison
+from visualizer import plot_explored_and_paths, plot_metrics_comparison, plot_local_search_convergence
 
 
 def export_csv(results, filepath="results/all_algorithms_metrics.csv"):
@@ -24,6 +25,7 @@ def export_csv(results, filepath="results/all_algorithms_metrics.csv"):
         "Nodes_Expanded",
         "Max_Frontier_Size",
         "Execution_Time_ms",
+        "Search_Effort_Unit",
     ]
 
     def categorize(name):
@@ -49,6 +51,88 @@ def export_csv(results, filepath="results/all_algorithms_metrics.csv"):
                 "Nodes_Expanded": result["nodes_expanded"],
                 "Max_Frontier_Size": result["max_frontier_size"],
                 "Execution_Time_ms": round(result["execution_time_ms"], 4),
+                "Search_Effort_Unit": "Candidate evaluations" if result["algorithm"] == "Genetic Algorithm" else "Nodes expanded",
+            })
+
+
+def run_local_search_experiments(problem, seeds=range(10)):
+    """Run the stochastic methods separately from the representative comparison run."""
+    algorithms = [
+        ("Hill Climbing", hill_climbing),
+        ("Simulated Annealing", simulated_annealing),
+        ("Genetic Algorithm", genetic_algorithm),
+    ]
+    trials = []
+    summaries = []
+
+    for name, run_fn in algorithms:
+        runs = [run_fn(problem, seed=seed) for seed in seeds]
+        for seed, result in zip(seeds, runs):
+            trials.append({"Algorithm": name, "Seed": seed, **result})
+
+        successful_costs = [result["path_cost"] for result in runs if result["found"]]
+        summaries.append({
+            "Algorithm": name,
+            "Runs": len(runs),
+            "Success_Rate_Percent": 100.0 * len(successful_costs) / len(runs),
+            "Best_Successful_Path_Cost": min(successful_costs) if successful_costs else "",
+            "Average_Successful_Path_Cost": mean(successful_costs) if successful_costs else "",
+            "Worst_Successful_Path_Cost": max(successful_costs) if successful_costs else "",
+            "Average_Execution_Time_ms": mean(result["execution_time_ms"] for result in runs),
+        })
+    return trials, summaries
+
+
+def export_local_search_experiments(trials, summaries):
+    os.makedirs("results", exist_ok=True)
+    with open("results/local_search_trials.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=[
+            "Algorithm", "Seed", "Found", "Path_Cost", "Execution_Time_ms",
+            "Nodes_Generated", "Nodes_Expanded", "Max_Frontier_Size",
+        ])
+        writer.writeheader()
+        for trial in trials:
+            writer.writerow({key: trial[key.lower()] if key.lower() in trial else trial[key]
+                             for key in writer.fieldnames})
+
+    with open("results/local_search_summary.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=summaries[0].keys())
+        writer.writeheader()
+        writer.writerows(summaries)
+
+
+def export_nine_algorithm_comparison(results):
+    """Phase II's one-row-per-algorithm comparison (Manhattan is the baseline heuristic)."""
+    properties = {
+        "BFS": ("Complete", "Step-optimal"),
+        "DFS": ("Complete on this finite graph", "No"),
+        "UCS": ("Complete", "Cost-optimal"),
+        "IDS": ("Complete", "Step-optimal"),
+        "Greedy Best-First (Manhattan)": ("Complete on this finite graph", "No"),
+        "A* (Manhattan)": ("Complete", "Cost-optimal"),
+        "Hill Climbing": ("No", "No"),
+        "Simulated Annealing": ("No finite-run guarantee", "No finite-run guarantee"),
+        "Genetic Algorithm": ("No", "No"),
+    }
+    with open("results/nine_algorithm_comparison.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=[
+            "Algorithm", "Runtime_ms", "Peak_Memory_Proxy", "Memory_Proxy_Unit",
+            "Solution_Cost", "Completeness", "Optimality", "Search_Effort", "Search_Effort_Unit",
+        ])
+        writer.writeheader()
+        for result in results:
+            completeness, optimality = properties[result["algorithm"]]
+            is_ga = result["algorithm"] == "Genetic Algorithm"
+            writer.writerow({
+                "Algorithm": result["algorithm"],
+                "Runtime_ms": round(result["execution_time_ms"], 4),
+                "Peak_Memory_Proxy": result["max_frontier_size"],
+                "Memory_Proxy_Unit": "Population" if is_ga else "Frontier size",
+                "Solution_Cost": result["path_cost"] if result["found"] else "",
+                "Completeness": completeness,
+                "Optimality": optimality,
+                "Search_Effort": result["nodes_expanded"],
+                "Search_Effort_Unit": "Candidate evaluations" if is_ga else "Nodes expanded",
             })
 
 
@@ -78,13 +162,17 @@ def main():
     print(f"Exit Position           : {problem.exit_pos}")
     print("=" * 78)
 
+    manhattan = lambda s: manhattan_distance(s, problem.exit_pos)
+    euclidean = lambda s: euclidean_distance(s, problem.exit_pos)
     algorithm_registry = [
         ("BFS", lambda p: bfs(p)),
         ("DFS", lambda p: dfs(p)),
         ("UCS", lambda p: ucs(p)),
         ("IDS", lambda p: ids(p)),
-        ("Greedy Best-First", lambda p: greedy_best_first(p)),
-        ("A*", lambda p: astar(p)),
+        ("Greedy Best-First (Manhattan)", lambda p: greedy_best_first(p, manhattan)),
+        ("Greedy Best-First (Euclidean)", lambda p: greedy_best_first(p, euclidean)),
+        ("A* (Manhattan)", lambda p: astar(p, manhattan)),
+        ("A* (Euclidean)", lambda p: astar(p, euclidean)),
         ("Hill Climbing", lambda p: hill_climbing(p)),
         ("Simulated Annealing", lambda p: simulated_annealing(p)),
         ("Genetic Algorithm", lambda p: genetic_algorithm(p)),
@@ -94,6 +182,7 @@ def main():
     for name, run_fn in algorithm_registry:
         print(f"Running {name}...", end="\r", flush=True)
         res = run_fn(problem)
+        res["algorithm"] = name
         results.append(res)
     print(" " * 40, end="\r")
 
@@ -132,8 +221,8 @@ def main():
         print(f"* Optimal Path Cost : {min_cost} achieved by {', '.join(cost_optimal_algos)}")
         print(f"* Optimal Step Count: {min_steps} steps achieved by {', '.join(step_optimal_algos)}")
         print(
-            "* Heuristic Impact  : A* achieves the exact same optimal cost as UCS (88),\n"
-            "                      while Greedy Best-First drastically reduces exploration effort."
+            "* Heuristic Impact  : the Manhattan and Euclidean configurations are recorded\n"
+            "                      separately so their exploration and cost can be compared."
         )
         print(
             "* Local Search Trade-offs:\n"
@@ -143,17 +232,32 @@ def main():
         )
         print("=" * 78)
 
+    local_trials, local_summaries = run_local_search_experiments(problem)
     export_csv(results, "results/all_algorithms_metrics.csv")
-    export_csv(results, "results/phase1_metrics.csv")
+    export_local_search_experiments(local_trials, local_summaries)
+    nine_algorithm_results = [
+        result for result in results
+        if "Euclidean" not in result["algorithm"]
+    ]
+    export_nine_algorithm_comparison(nine_algorithm_results)
 
     plot_explored_and_paths(problem, results, "results/explored_paths.png")
     plot_metrics_comparison(results, "results/metrics_comparison.png")
+    plot_local_search_convergence(
+        [result for result in results if result["algorithm"] in {
+            "Hill Climbing", "Simulated Annealing", "Genetic Algorithm"
+        }],
+        "results/local_search_convergence.png",
+    )
 
     print("\nSaved artifacts to ./results/:")
     print("  - results/all_algorithms_metrics.csv")
-    print("  - results/phase1_metrics.csv")
+    print("  - results/nine_algorithm_comparison.csv")
+    print("  - results/local_search_trials.csv")
+    print("  - results/local_search_summary.csv")
     print("  - results/explored_paths.png")
     print("  - results/metrics_comparison.png")
+    print("  - results/local_search_convergence.png")
 
 
 if __name__ == "__main__":

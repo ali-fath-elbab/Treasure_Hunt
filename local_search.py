@@ -16,6 +16,7 @@ def _build_result(
     max_frontier_size,
     start_time,
     visited_coords,
+    convergence_history=None,
 ):
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
 
@@ -30,6 +31,7 @@ def _build_result(
         "max_frontier_size": max_frontier_size,
         "execution_time_ms": elapsed_ms,
         "visited_coords": visited_coords,
+        "convergence_history": convergence_history or [],
     }
 
 
@@ -78,6 +80,7 @@ def hill_climbing(problem, heuristic=None, max_restarts=50, max_steps=1000, trac
     best_path_actions = []
     best_cost = float("inf")
     found_goal = False
+    convergence_history = []
 
     for restart in range(max_restarts + 1):
         curr = initial_state
@@ -93,6 +96,11 @@ def hill_climbing(problem, heuristic=None, max_restarts=50, max_steps=1000, trac
             total_nodes_expanded += 1
             if trace is not None:
                 trace(curr, total_nodes_expanded, 1)
+
+            convergence_history.append(min(
+                convergence_history[-1] if convergence_history else float("inf"),
+                heuristic(curr),
+            ))
 
             if problem.is_goal(curr):
                 found_goal = True
@@ -154,6 +162,7 @@ def hill_climbing(problem, heuristic=None, max_restarts=50, max_steps=1000, trac
         max_frontier_size=1,
         start_time=start_time,
         visited_coords=visited_coords,
+        convergence_history=convergence_history,
     )
 
 
@@ -184,6 +193,7 @@ def simulated_annealing(
     nodes_expanded = 0
     T = t_init
     found_goal = False
+    convergence_history = []
 
     coord = (curr[0], curr[1])
     visited_coords[coord] = 1
@@ -192,6 +202,11 @@ def simulated_annealing(
         nodes_expanded += 1
         if trace is not None:
             trace(curr, nodes_expanded, 1)
+
+        convergence_history.append(min(
+            convergence_history[-1] if convergence_history else float("inf"),
+            heuristic(curr),
+        ))
 
         if problem.is_goal(curr):
             found_goal = True
@@ -215,6 +230,12 @@ def simulated_annealing(
 
         T = max(t_min, T * alpha)
 
+    # The last accepted move can reach the exit on the final allowed step.
+    if problem.is_goal(curr):
+        found_goal = True
+        if not convergence_history or heuristic(curr) < convergence_history[-1]:
+            convergence_history.append(heuristic(curr))
+
     if found_goal:
         pruned_states, pruned_actions = prune_loops(path_states, path_actions)
         path_cost = sum(
@@ -237,6 +258,7 @@ def simulated_annealing(
         max_frontier_size=1,
         start_time=start_time,
         visited_coords=visited_coords,
+        convergence_history=convergence_history,
     )
 
 
@@ -327,15 +349,20 @@ def genetic_algorithm(
     best_chrom = None
     best_fitness_score = -float("inf")
     found_goal = False
+    convergence_history = []
 
     for gen in range(generations):
-        nodes_expanded += 1
         fitness_scores = [calc_fitness(ind) for ind in population]
+        # A generation is not a node expansion; each scored chromosome is one
+        # evaluated candidate for reporting purposes.
+        nodes_expanded += len(population)
 
         for ind, score in zip(population, fitness_scores):
             if score > best_fitness_score:
                 best_fitness_score = score
                 best_chrom = ind
+
+        convergence_history.append(best_fitness_score)
 
         reached, states, acts, cost, _ = simulate(best_chrom)
         if trace is not None and states:
@@ -390,5 +417,6 @@ def genetic_algorithm(
         max_frontier_size=pop_size,
         start_time=start_time,
         visited_coords=visited_coords,
+        convergence_history=convergence_history,
     )
 

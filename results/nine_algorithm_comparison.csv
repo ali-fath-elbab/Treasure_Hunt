@@ -1,0 +1,10 @@
+Algorithm,Runtime_ms,Peak_Memory_Proxy,Memory_Proxy_Unit,Solution_Cost,Completeness,Optimality,Search_Effort,Search_Effort_Unit
+BFS,3.1165,38,Frontier size,102,Complete,Step-optimal,1101,Nodes expanded
+DFS,1.5083,364,Frontier size,516,Complete on this finite graph,No,557,Nodes expanded
+UCS,4.5147,46,Frontier size,88,Complete,Cost-optimal,1101,Nodes expanded
+IDS,1233.1513,72,Frontier size,102,Complete,Step-optimal,332916,Nodes expanded
+Greedy Best-First (Manhattan),0.3881,68,Frontier size,102,Complete on this finite graph,No,88,Nodes expanded
+A* (Manhattan),4.5044,201,Frontier size,88,Complete,Cost-optimal,1028,Nodes expanded
+Hill Climbing,1.9445,1,Frontier size,102,No,No,393,Nodes expanded
+Simulated Annealing,6.2452,1,Frontier size,186,No finite-run guarantee,No finite-run guarantee,1594,Nodes expanded
+Genetic Algorithm,53.1828,60,Population,106,No,No,300,Candidate evaluations
