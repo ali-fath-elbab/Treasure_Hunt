@@ -1,3 +1,21 @@
+<<<<<<< HEAD
+=======
+"""
+main.py
+
+Entry point for the CSAI 301 Phase I experiments.
+
+Runs the four uninformed search algorithms (BFS, DFS, UCS, IDS) on the
+Treasure Hunt problem, prints a comparison table to the terminal, and writes
+three deliverables to results/:
+
+    phase1_metrics.csv     - measured performance of each algorithm
+    explored_paths.png     - explored cells and solution path per algorithm
+    metrics_comparison.png - bar charts comparing the four algorithms
+
+Run with:  python main.py
+"""
+>>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
 import csv
 import os
@@ -10,7 +28,18 @@ from local_search import hill_climbing, simulated_annealing, genetic_algorithm
 from visualizer import plot_explored_and_paths, plot_metrics_comparison, plot_local_search_convergence
 
 
+<<<<<<< HEAD
 def export_csv(results, filepath="results/all_algorithms_metrics.csv"):
+=======
+def export_csv(results, filepath="results/phase1_metrics.csv"):
+    """
+    Write the measured metrics to a CSV file for the report tables.
+
+    Args:
+        results: list of result dictionaries returned by the search algorithms.
+        filepath: destination path; parent directories are created if needed.
+    """
+>>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
     directory = os.path.dirname(filepath)
     if directory:
         os.makedirs(directory, exist_ok=True)
@@ -137,12 +166,20 @@ def export_nine_algorithm_comparison(results):
 
 
 def main():
+    """Run the full Phase I experiment and produce all output files."""
     problem = TreasureHuntProblem()
     stats = problem.get_state_space_stats()
 
+<<<<<<< HEAD
     print("=" * 78)
     print("CSAI 301 - TREASURE HUNT SEARCH ALGORITHMS COMPARISON")
     print("=" * 78)
+=======
+    # Describe the formal model before showing the search results.
+    print("=" * 72)
+    print("CSAI 301 - PHASE I: TREASURE HUNT PROBLEM & STATE SPACE")
+    print("=" * 72)
+>>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
     print(
         f"Grid Dimensions         : {stats['rows']} x {stats['cols']} "
         f"({stats['total_cells']} total cells)"
@@ -155,6 +192,7 @@ def main():
         f"Theoretical State Bound : {stats['theoretical_states']} states "
         "(one position-based state per walkable cell)"
     )
+<<<<<<< HEAD
     print(
         f"Exact Reachable States   : {stats['reachable_states']} states"
     )
@@ -185,6 +223,16 @@ def main():
         res["algorithm"] = name
         results.append(res)
     print(" " * 40, end="\r")
+=======
+    print(f"Exact Reachable States : {stats['reachable_states']} states")
+    print(f"Initial State         : {problem.get_initial_state()}")
+    print(f"Exit Position         : {problem.exit_pos}")
+    print("=" * 72)
+
+    # Every algorithm solves the same problem instance.
+    algorithms = [bfs, dfs, ucs, ids]
+    results = [algorithm(problem) for algorithm in algorithms]
+>>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
     header = (
         f"{'Algorithm':<20} | {'Found':<5} | {'Steps':<5} | {'Cost':<5} | "
@@ -206,6 +254,7 @@ def main():
             f"{result['execution_time_ms']:<9.3f}"
         )
 
+<<<<<<< HEAD
     print("-" * len(header))
 
     successful = [r for r in results if r["found"]]
@@ -240,6 +289,20 @@ def main():
         if "Euclidean" not in result["algorithm"]
     ]
     export_nine_algorithm_comparison(nine_algorithm_results)
+=======
+    # The cheapest successful run is the cost-optimal reference (UCS).
+    successful_results = [r for r in results if r["found"]]
+    if successful_results:
+        optimal_cost = min(r["path_cost"] for r in successful_results)
+        print(
+            "\nNote: The goal is reached immediately when the agent enters Exit E. "
+            "BFS and IDS are optimal in number of steps; UCS is optimal in "
+            "weighted path cost."
+        )
+        print(f"Lowest weighted path cost among successful results = {optimal_cost}.")
+    else:
+        print("\nNo algorithm found a path to the exit.")
+>>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
     plot_explored_and_paths(problem, results, "results/explored_paths.png")
     plot_metrics_comparison(results, "results/metrics_comparison.png")
