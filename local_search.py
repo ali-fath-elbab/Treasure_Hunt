@@ -230,7 +230,6 @@ def simulated_annealing(
 
         T = max(t_min, T * alpha)
 
-    # The last accepted move can reach the exit on the final allowed step.
     if problem.is_goal(curr):
         found_goal = True
         if not convergence_history or heuristic(curr) < convergence_history[-1]:
@@ -353,8 +352,6 @@ def genetic_algorithm(
 
     for gen in range(generations):
         fitness_scores = [calc_fitness(ind) for ind in population]
-        # A generation is not a node expansion; each scored chromosome is one
-        # evaluated candidate for reporting purposes.
         nodes_expanded += len(population)
 
         for ind, score in zip(population, fitness_scores):

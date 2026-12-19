@@ -237,7 +237,6 @@ def plot_metrics_comparison(results, output_path="results/metrics_comparison.png
 
 
 def plot_local_search_convergence(results, output_path="results/local_search_convergence.png"):
-    """Plot the recorded best-so-far objective/fitness for one fixed-seed run."""
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     local_results = [r for r in results if r.get("convergence_history")]
     fig, axes = plt.subplots(1, len(local_results), figsize=(5 * len(local_results), 4))

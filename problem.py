@@ -1,34 +1,7 @@
-"""
-problem.py
-
-Formal problem formulation for the Treasure Hunt Grid World (CSAI 301).
-
-A state is the 4-tuple (row, col, 0, 0). Only the position is significant; the
-last two fields are kept as zeros so the interface stays compatible with the
-rest of the project. Treasure collection and key ownership are not part of the
-objective: the agent wins as soon as it reaches the exit cell 'E'.
-
-The map is generated deterministically, so every run uses exactly the same
-problem instance.
-"""
-
 from collections import deque
 
 
 def _build_default_map(rows=40, cols=40):
-    """
-    Build the default 40x40 grid as a list of strings.
-
-    A regular wall lattice gives a fully connected maze of 1,101 walkable
-    cells, which puts the state space inside the required 1,000-10,000 range.
-    Sand and mud are placed with a fixed arithmetic rule (no random generator),
-    so the map is identical on every run.
-
-    Cell legend:
-        P start     E exit      # wall
-        . grass=1   S sand=3    M mud=5
-        0..3 decorative treasure markers (cost 1, not part of the goal)
-    """
     grid = [
         [
             "#" if ((c % 4 == 3 and r % 4 != 2) or (r % 4 == 3 and c % 4 != 2))
@@ -60,19 +33,10 @@ def _build_default_map(rows=40, cols=40):
 
 
 class TreasureHuntProblem:
-    """
-    Encapsulates the grid world: state space, actions, transition model,
-    step costs, and goal test.
-    """
 
     DEFAULT_MAP = _build_default_map()
 
     def __init__(self, grid_lines=None):
-        """
-        Args:
-            grid_lines: optional custom map as a list of equal-length strings.
-                        Defaults to the generated 40x40 map.
-        """
         self.grid = [list(row) for row in (grid_lines or self.DEFAULT_MAP)]
         self.rows = len(self.grid)
         self.cols = len(self.grid[0])
@@ -80,7 +44,6 @@ class TreasureHuntProblem:
         if not self.grid or any(len(row) != self.cols for row in self.grid):
             raise ValueError("The map must be non-empty and rectangular.")
 
-        # Cost of entering each cell type.
         self.step_costs = {
             ".": 1, "P": 1, "E": 1, "K": 1, "D": 1,
             "0": 1, "1": 1, "2": 1, "3": 1,
@@ -101,7 +64,6 @@ class TreasureHuntProblem:
             raise ValueError("The map must contain an exit cell 'E'.")
 
     def _parse_entities(self):
-        """Locate the special cells in the grid."""
         for r in range(self.rows):
             for c in range(self.cols):
                 cell = self.grid[r][c]
@@ -117,25 +79,14 @@ class TreasureHuntProblem:
                     self.treasures[(r, c)] = int(cell)
 
     def get_initial_state(self):
-        """Return the initial state at the start cell: (row, col, 0, 0)."""
         r, c = self.start_pos
         return (r, c, 0, 0)
 
     def is_goal(self, state):
-        """Return True when the agent reaches the exit cell."""
         r, c, _treasure_mask, _has_key = state
         return (r, c) == self.exit_pos
 
     def get_successors(self, state):
-        """
-        Generate all legal transitions from a state.
-
-        Actions are tried in the fixed order UP, DOWN, LEFT, RIGHT. A move is
-        legal only if the target cell is inside the grid and is not a wall.
-
-        Returns:
-            A list of (action_name, next_state, step_cost) tuples.
-        """
         r, c, _treasure_mask, _has_key = state
 
         actions = [
@@ -161,7 +112,6 @@ class TreasureHuntProblem:
         return successors
 
     def count_reachable_states(self):
-        """Count distinct states reachable from the start using BFS."""
         start = self.get_initial_state()
         seen = {start}
         queue = deque([start])
@@ -176,7 +126,6 @@ class TreasureHuntProblem:
         return len(seen)
 
     def get_state_space_stats(self):
-        """Return grid and state-space statistics for the report."""
         total_cells = self.rows * self.cols
         wall_cells = sum(row.count("#") for row in self.grid)
         walkable_cells = total_cells - wall_cells
@@ -188,7 +137,6 @@ class TreasureHuntProblem:
             "wall_cells": wall_cells,
             "walkable_cells": walkable_cells,
             "treasure_count": len(self.treasures),
-            # With a position-only state model, each walkable cell is one state.
             "theoretical_states": walkable_cells,
             "reachable_states": self.count_reachable_states(),
         }

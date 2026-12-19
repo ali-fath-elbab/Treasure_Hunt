@@ -1,22 +1,3 @@
-<<<<<<< HEAD
-=======
-"""
-main.py
-
-Entry point for the CSAI 301 Phase I experiments.
-
-Runs the four uninformed search algorithms (BFS, DFS, UCS, IDS) on the
-Treasure Hunt problem, prints a comparison table to the terminal, and writes
-three deliverables to results/:
-
-    phase1_metrics.csv     - measured performance of each algorithm
-    explored_paths.png     - explored cells and solution path per algorithm
-    metrics_comparison.png - bar charts comparing the four algorithms
-
-Run with:  python main.py
-"""
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
-
 import csv
 import os
 from statistics import mean
@@ -28,18 +9,7 @@ from local_search import hill_climbing, simulated_annealing, genetic_algorithm
 from visualizer import plot_explored_and_paths, plot_metrics_comparison, plot_local_search_convergence
 
 
-<<<<<<< HEAD
-def export_csv(results, filepath="results/all_algorithms_metrics.csv"):
-=======
 def export_csv(results, filepath="results/phase1_metrics.csv"):
-    """
-    Write the measured metrics to a CSV file for the report tables.
-
-    Args:
-        results: list of result dictionaries returned by the search algorithms.
-        filepath: destination path; parent directories are created if needed.
-    """
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
     directory = os.path.dirname(filepath)
     if directory:
         os.makedirs(directory, exist_ok=True)
@@ -85,7 +55,6 @@ def export_csv(results, filepath="results/phase1_metrics.csv"):
 
 
 def run_local_search_experiments(problem, seeds=range(10)):
-    """Run the stochastic methods separately from the representative comparison run."""
     algorithms = [
         ("Hill Climbing", hill_climbing),
         ("Simulated Annealing", simulated_annealing),
@@ -131,7 +100,6 @@ def export_local_search_experiments(trials, summaries):
 
 
 def export_nine_algorithm_comparison(results):
-    """Phase II's one-row-per-algorithm comparison (Manhattan is the baseline heuristic)."""
     properties = {
         "BFS": ("Complete", "Step-optimal"),
         "DFS": ("Complete on this finite graph", "No"),
@@ -166,20 +134,12 @@ def export_nine_algorithm_comparison(results):
 
 
 def main():
-    """Run the full Phase I experiment and produce all output files."""
     problem = TreasureHuntProblem()
     stats = problem.get_state_space_stats()
 
-<<<<<<< HEAD
-    print("=" * 78)
-    print("CSAI 301 - TREASURE HUNT SEARCH ALGORITHMS COMPARISON")
-    print("=" * 78)
-=======
-    # Describe the formal model before showing the search results.
     print("=" * 72)
     print("CSAI 301 - PHASE I: TREASURE HUNT PROBLEM & STATE SPACE")
     print("=" * 72)
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
     print(
         f"Grid Dimensions         : {stats['rows']} x {stats['cols']} "
         f"({stats['total_cells']} total cells)"
@@ -192,47 +152,13 @@ def main():
         f"Theoretical State Bound : {stats['theoretical_states']} states "
         "(one position-based state per walkable cell)"
     )
-<<<<<<< HEAD
-    print(
-        f"Exact Reachable States   : {stats['reachable_states']} states"
-    )
-    print(f"Initial State           : {problem.get_initial_state()}")
-    print(f"Exit Position           : {problem.exit_pos}")
-    print("=" * 78)
-
-    manhattan = lambda s: manhattan_distance(s, problem.exit_pos)
-    euclidean = lambda s: euclidean_distance(s, problem.exit_pos)
-    algorithm_registry = [
-        ("BFS", lambda p: bfs(p)),
-        ("DFS", lambda p: dfs(p)),
-        ("UCS", lambda p: ucs(p)),
-        ("IDS", lambda p: ids(p)),
-        ("Greedy Best-First (Manhattan)", lambda p: greedy_best_first(p, manhattan)),
-        ("Greedy Best-First (Euclidean)", lambda p: greedy_best_first(p, euclidean)),
-        ("A* (Manhattan)", lambda p: astar(p, manhattan)),
-        ("A* (Euclidean)", lambda p: astar(p, euclidean)),
-        ("Hill Climbing", lambda p: hill_climbing(p)),
-        ("Simulated Annealing", lambda p: simulated_annealing(p)),
-        ("Genetic Algorithm", lambda p: genetic_algorithm(p)),
-    ]
-
-    results = []
-    for name, run_fn in algorithm_registry:
-        print(f"Running {name}...", end="\r", flush=True)
-        res = run_fn(problem)
-        res["algorithm"] = name
-        results.append(res)
-    print(" " * 40, end="\r")
-=======
     print(f"Exact Reachable States : {stats['reachable_states']} states")
     print(f"Initial State         : {problem.get_initial_state()}")
     print(f"Exit Position         : {problem.exit_pos}")
     print("=" * 72)
 
-    # Every algorithm solves the same problem instance.
     algorithms = [bfs, dfs, ucs, ids]
     results = [algorithm(problem) for algorithm in algorithms]
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
     header = (
         f"{'Algorithm':<20} | {'Found':<5} | {'Steps':<5} | {'Cost':<5} | "
@@ -254,43 +180,6 @@ def main():
             f"{result['execution_time_ms']:<9.3f}"
         )
 
-<<<<<<< HEAD
-    print("-" * len(header))
-
-    successful = [r for r in results if r["found"]]
-    if successful:
-        min_cost = min(r["path_cost"] for r in successful)
-        min_steps = min(len(r["path_actions"]) for r in successful)
-        cost_optimal_algos = [r["algorithm"] for r in successful if r["path_cost"] == min_cost]
-        step_optimal_algos = [r["algorithm"] for r in successful if len(r["path_actions"]) == min_steps]
-
-        print("\n" + "=" * 78)
-        print("KEY COMPARATIVE INSIGHTS & ANALYSIS:")
-        print("=" * 78)
-        print(f"* Optimal Path Cost : {min_cost} achieved by {', '.join(cost_optimal_algos)}")
-        print(f"* Optimal Step Count: {min_steps} steps achieved by {', '.join(step_optimal_algos)}")
-        print(
-            "* Heuristic Impact  : the Manhattan and Euclidean configurations are recorded\n"
-            "                      separately so their exploration and cost can be compared."
-        )
-        print(
-            "* Local Search Trade-offs:\n"
-            "  - Hill Climbing: Fast and greedy; escapes dead ends via random restarts.\n"
-            "  - Simulated Annealing: Probabilistically accepts worse moves to climb out of local minima.\n"
-            "  - Genetic Algorithm: Population-based global search combining crossover and mutation."
-        )
-        print("=" * 78)
-
-    local_trials, local_summaries = run_local_search_experiments(problem)
-    export_csv(results, "results/all_algorithms_metrics.csv")
-    export_local_search_experiments(local_trials, local_summaries)
-    nine_algorithm_results = [
-        result for result in results
-        if "Euclidean" not in result["algorithm"]
-    ]
-    export_nine_algorithm_comparison(nine_algorithm_results)
-=======
-    # The cheapest successful run is the cost-optimal reference (UCS).
     successful_results = [r for r in results if r["found"]]
     if successful_results:
         optimal_cost = min(r["path_cost"] for r in successful_results)
@@ -302,7 +191,6 @@ def main():
         print(f"Lowest weighted path cost among successful results = {optimal_cost}.")
     else:
         print("\nNo algorithm found a path to the exit.")
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
     plot_explored_and_paths(problem, results, "results/explored_paths.png")
     plot_metrics_comparison(results, "results/metrics_comparison.png")

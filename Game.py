@@ -11,7 +11,6 @@ import pygame
 
 from problem import TreasureHuntProblem
 from minimax import run_minimax_game
-# Keep the window crisp on high-DPI Windows screens
 if sys.platform == "win32":
     try:
         ctypes.windll.user32.SetProcessDPIAware()
