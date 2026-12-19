@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 """
 problem.py
 
@@ -13,17 +11,11 @@ objective: the agent wins as soon as it reaches the exit cell 'E'.
 The map is generated deterministically, so every run uses exactly the same
 problem instance.
 """
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
 from collections import deque
 
 
 def _build_default_map(rows=40, cols=40):
-<<<<<<< HEAD
-
-    grid = [["#" if ((c % 4 == 3 and r % 4 != 2) or (r % 4 == 3 and c % 4 != 2)) else "."
-             for c in range(cols)] for r in range(rows)]
-=======
     """
     Build the default 40x40 grid as a list of strings.
 
@@ -45,7 +37,6 @@ def _build_default_map(rows=40, cols=40):
         ]
         for r in range(rows)
     ]
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
     grid[0][0] = "P"
     grid[rows - 1][cols - 1] = "E"
@@ -69,13 +60,10 @@ def _build_default_map(rows=40, cols=40):
 
 
 class TreasureHuntProblem:
-<<<<<<< HEAD
-=======
     """
     Encapsulates the grid world: state space, actions, transition model,
     step costs, and goal test.
     """
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
 
     DEFAULT_MAP = _build_default_map()
 
@@ -113,10 +101,7 @@ class TreasureHuntProblem:
             raise ValueError("The map must contain an exit cell 'E'.")
 
     def _parse_entities(self):
-<<<<<<< HEAD
-=======
         """Locate the special cells in the grid."""
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
         for r in range(self.rows):
             for c in range(self.cols):
                 cell = self.grid[r][c]
@@ -132,24 +117,16 @@ class TreasureHuntProblem:
                     self.treasures[(r, c)] = int(cell)
 
     def get_initial_state(self):
-<<<<<<< HEAD
-=======
         """Return the initial state at the start cell: (row, col, 0, 0)."""
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
         r, c = self.start_pos
         return (r, c, 0, 0)
 
     def is_goal(self, state):
-<<<<<<< HEAD
-=======
         """Return True when the agent reaches the exit cell."""
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
         r, c, _treasure_mask, _has_key = state
         return (r, c) == self.exit_pos
 
     def get_successors(self, state):
-<<<<<<< HEAD
-=======
         """
         Generate all legal transitions from a state.
 
@@ -159,7 +136,6 @@ class TreasureHuntProblem:
         Returns:
             A list of (action_name, next_state, step_cost) tuples.
         """
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
         r, c, _treasure_mask, _has_key = state
 
         actions = [
@@ -185,10 +161,7 @@ class TreasureHuntProblem:
         return successors
 
     def count_reachable_states(self):
-<<<<<<< HEAD
-=======
         """Count distinct states reachable from the start using BFS."""
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
         start = self.get_initial_state()
         seen = {start}
         queue = deque([start])
@@ -203,10 +176,7 @@ class TreasureHuntProblem:
         return len(seen)
 
     def get_state_space_stats(self):
-<<<<<<< HEAD
-=======
         """Return grid and state-space statistics for the report."""
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
         total_cells = self.rows * self.cols
         wall_cells = sum(row.count("#") for row in self.grid)
         walkable_cells = total_cells - wall_cells
@@ -218,10 +188,7 @@ class TreasureHuntProblem:
             "wall_cells": wall_cells,
             "walkable_cells": walkable_cells,
             "treasure_count": len(self.treasures),
-<<<<<<< HEAD
-=======
             # With a position-only state model, each walkable cell is one state.
->>>>>>> 96fddd1f35f24a806c7df3f505cab8ffccb8780c
             "theoretical_states": walkable_cells,
             "reachable_states": self.count_reachable_states(),
         }
