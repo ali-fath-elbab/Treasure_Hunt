@@ -1,9 +1,3 @@
-"""
-visualizer.py
-Generates visual plots for search algorithm experiments:
-    1. Grid heatmap of explored states and solution paths for all algorithms.
-    2. 2x2 comparison bar chart comparing Path Cost, Nodes Expanded, Max Frontier Size, and Runtime.
-"""
 
 import math
 import os
@@ -14,7 +8,6 @@ from matplotlib.patches import Patch
 
 
 def _get_algorithm_color(algo_name):
-    """Assign colors by algorithm family for clear visual distinction."""
     algo_lower = algo_name.lower()
     if "bfs" in algo_lower:
         return "#457b9d"
@@ -38,11 +31,7 @@ def _get_algorithm_color(algo_name):
 
 
 def plot_explored_and_paths(problem, results, output_path="results/explored_paths.png"):
-    """Draws a subplot grid showing terrain, explored heatmap, and solution path for all algorithms."""
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
-
-    # Encode terrain numerically for base layer:
-    # 0 = Grass/Entity (cost 1), 1 = Sand (cost 3), 2 = Mud (cost 5), 3 = Wall
     terrain_map = np.zeros((problem.rows, problem.cols), dtype=int)
     for r in range(problem.rows):
         for c in range(problem.cols):
@@ -73,7 +62,6 @@ def plot_explored_and_paths(problem, results, output_path="results/explored_path
         n_rows = math.ceil(n_results / 3)
         figsize = (18, 5.5 * n_rows)
 
-    # Shared heat scale so all heatmaps are directly comparable
     max_heat = max(
         [max(res["visited_coords"].values(), default=1) for res in results] or [1]
     )
@@ -86,7 +74,6 @@ def plot_explored_and_paths(problem, results, output_path="results/explored_path
         ax = axes[idx]
         ax.imshow(terrain_map, cmap=terrain_cmap, vmin=0, vmax=3)
 
-        # Overlay explored cells heatmap
         heat = np.zeros((problem.rows, problem.cols), dtype=float)
         for (r, c), count in res["visited_coords"].items():
             heat[r, c] = count
@@ -98,14 +85,12 @@ def plot_explored_and_paths(problem, results, output_path="results/explored_path
             norm=LogNorm(vmin=1, vmax=max_heat),
         )
 
-        # Draw grid lines
         ax.set_xticks(np.arange(-0.5, problem.cols, 1), minor=True)
         ax.set_yticks(np.arange(-0.5, problem.rows, 1), minor=True)
         ax.grid(which="minor", color="#cccccc", linestyle="-", linewidth=0.3)
         ax.tick_params(which="minor", bottom=False, left=False)
         ax.tick_params(which="major", labelsize=7)
 
-        # Annotate special entities (P, E, K, D, 0..3)
         for r in range(problem.rows):
             for c in range(problem.cols):
                 cell = problem.grid[r][c]
@@ -122,7 +107,6 @@ def plot_explored_and_paths(problem, results, output_path="results/explored_path
                         color="#111111",
                     )
 
-        # Draw solution path
         if res["found"] and res["path_states"]:
             path_rows = [s[0] for s in res["path_states"]]
             path_cols = [s[1] for s in res["path_states"]]
@@ -163,7 +147,6 @@ def plot_explored_and_paths(problem, results, output_path="results/explored_path
             fontweight="bold",
         )
 
-    # Hide unused subplots
     for unused_idx in range(n_results, len(axes)):
         axes[unused_idx].axis("off")
 
@@ -202,7 +185,6 @@ def plot_explored_and_paths(problem, results, output_path="results/explored_path
 
 
 def plot_metrics_comparison(results, output_path="results/metrics_comparison.png"):
-    """Generates a 2x2 comparison bar chart across all search algorithms."""
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
 
     algos = [r["algorithm"] for r in results]
@@ -225,7 +207,6 @@ def plot_metrics_comparison(results, output_path="results/metrics_comparison.png
 
         bars = ax.bar(x_positions, values, color=colors, edgecolor="#222222", width=0.55)
 
-        # If data spans multiple orders of magnitude, use a log scale
         positive = [v for v in values if v > 0]
         use_log = bool(positive) and (max(positive) / (min(positive) if min(positive) > 0 else 1) > 20)
         if use_log:

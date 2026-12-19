@@ -1,13 +1,3 @@
-"""
-local_search.py
-From-scratch implementations of local search algorithms:
-1. Hill Climbing (Steepest Ascent / Random Restart)
-2. Simulated Annealing
-3. Genetic Algorithm
-
-All algorithms conform to the standard project interface and return the
-standardized result dictionary format matching uninformed.py and informed.py.
-"""
 
 import math
 import random
@@ -27,7 +17,6 @@ def _build_result(
     start_time,
     visited_coords,
 ):
-    """Build a standardized result dictionary."""
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
 
     return {
@@ -45,10 +34,6 @@ def _build_result(
 
 
 def prune_loops(path_states, path_actions=None):
-    """
-    Eliminates loops/cycles from a state sequence.
-    If a state repeats at index j > i, slices out the cycle (i, j].
-    """
     seen = {}
     pruned_states = []
     pruned_actions = []
@@ -57,7 +42,6 @@ def prune_loops(path_states, path_actions=None):
         coord = (state[0], state[1])
         if coord in seen:
             cut_idx = seen[coord]
-            # Remove states that are being spliced out from lookup table
             for removed in pruned_states[cut_idx + 1:]:
                 rem_c = (removed[0], removed[1])
                 if rem_c in seen and seen[rem_c] > cut_idx:
@@ -77,12 +61,6 @@ def prune_loops(path_states, path_actions=None):
 
 
 def hill_climbing(problem, heuristic=None, max_restarts=50, max_steps=1000, trace=None, seed=42):
-    """
-    Hill Climbing search.
-    In standard form (steepest descent on heuristic h(n)), it greedily moves to the
-    neighbor with lowest h(n). If it hits a local minimum or plateau (no neighbor improves),
-    it uses Random Restarts from the initial state with stochastic tie-breaking to escape.
-    """
     if heuristic is None:
         heuristic = lambda s: manhattan_distance(s, problem.exit_pos)
 
@@ -126,26 +104,20 @@ def hill_climbing(problem, heuristic=None, max_restarts=50, max_steps=1000, trac
             successors = problem.get_successors(curr)
             total_nodes_generated += len(successors)
 
-            # Filter successors not already in the current run trajectory
             valid_succs = [item for item in successors if item[1] not in run_visited]
             if not valid_succs:
-                # Dead end
                 break
 
             min_h = min(heuristic(item[1]) for item in valid_succs)
             curr_h = heuristic(curr)
 
-            # Candidates that achieve the best heuristic among successors
             candidates = [item for item in valid_succs if heuristic(item[1]) == min_h]
 
             if min_h > curr_h:
-                # Local minimum: all legal unvisited neighbors are strictly worse
-                # On restart 0, we observe the classic local minimum trap!
                 if restart == max_restarts:
                     break
                 break
 
-            # Pick a candidate (stochastic tie-breaking on restarts)
             if len(candidates) > 1 and restart > 0:
                 action, next_state, step_cost = random.choice(candidates)
             else:
@@ -163,7 +135,6 @@ def hill_climbing(problem, heuristic=None, max_restarts=50, max_steps=1000, trac
         if found_goal:
             break
 
-    # If goal was reached, compute accurate path cost
     if found_goal:
         path_cost = sum(
             problem.step_costs[problem.grid[s[0]][s[1]]]
@@ -196,13 +167,6 @@ def simulated_annealing(
     trace=None,
     seed=42,
 ):
-    """
-    Simulated Annealing search.
-    A local search algorithm that escapes local minima by accepting downhill
-    (worse) transitions with probability P = exp(-delta_E / T), where delta_E
-    is the increase in heuristic distance and T is the temperature.
-    Temperature cools down after each step: T = max(t_min, T * alpha).
-    """
     if heuristic is None:
         heuristic = lambda s: manhattan_distance(s, problem.exit_pos)
 
@@ -239,11 +203,9 @@ def simulated_annealing(
         if not successors:
             break
 
-        # Pick a random neighbor
         action, nxt, _step_cost = random.choice(successors)
         delta_e = heuristic(nxt) - heuristic(curr)
 
-        # Accept if improvement (delta_e <= 0) or probabilistically via Boltzmann distribution
         if delta_e <= 0 or (T > t_min and random.random() < math.exp(-delta_e / T)):
             curr = nxt
             path_states.append(curr)
@@ -254,7 +216,6 @@ def simulated_annealing(
         T = max(t_min, T * alpha)
 
     if found_goal:
-        # Prune loops for clean direct path
         pruned_states, pruned_actions = prune_loops(path_states, path_actions)
         path_cost = sum(
             problem.step_costs[problem.grid[s[0]][s[1]]]
@@ -288,13 +249,6 @@ def genetic_algorithm(
     trace=None,
     seed=42,
 ):
-    """
-    Genetic Algorithm (GA) for path planning.
-    - Chromosome: An action sequence ['UP', 'DOWN', 'LEFT', 'RIGHT']
-    - Fitness Function: Rewards reaching the exit, proximity to the goal,
-      and penalizes path cost and wall collisions.
-    - Operators: Tournament Selection, 1-Point Crossover, Random Mutation, Elitism.
-    """
     if seed is not None:
         random.seed(seed)
 
@@ -312,7 +266,6 @@ def genetic_algorithm(
     visited_coords = {}
 
     def simulate(chromosome):
-        """Simulate an action sequence from start, returning trajectory metrics."""
         r, c = start_pos
         states = [(r, c, 0, 0)]
         taken_actions = []
@@ -346,13 +299,10 @@ def genetic_algorithm(
         dist = abs(last_r - exit_pos[0]) + abs(last_c - exit_pos[1])
 
         if reached:
-            # Huge bonus for reaching goal, minus cost penalty
             return 100000.0 - cost * 5.0
-        # Fitness inversely proportional to Manhattan distance to goal
         return (2000.0 / (1.0 + dist)) - (walls * 0.5)
 
     def make_individual():
-        """Generates an individual using a goal-biased exploratory walk."""
         curr = problem.get_initial_state()
         chrom = []
         for _ in range(chrom_len):
@@ -360,7 +310,6 @@ def genetic_algorithm(
             if not succs:
                 chrom.append(random.choice(actions))
                 continue
-            # Weight movement towards Down and Right since exit is at (rows-1, cols-1)
             weights = [2.5 if a in ("DOWN", "RIGHT") else 0.8 for a, _s, _c in succs]
             chosen = random.choices(succs, weights=weights)[0]
             chrom.append(chosen[0])
@@ -371,7 +320,6 @@ def genetic_algorithm(
             chrom.append(random.choice(["DOWN", "RIGHT", "UP", "LEFT"]))
         return chrom
 
-    # Initialize population
     population = [make_individual() for _ in range(pop_size)]
     nodes_generated = pop_size
     nodes_expanded = 0
@@ -397,23 +345,18 @@ def genetic_algorithm(
             found_goal = True
             break
 
-        # Elitism: retain top individual
         new_population = [best_chrom]
 
-        # Selection & Reproduction
         while len(new_population) < pop_size:
-            # Tournament selection (sample 3)
             candidates1 = random.sample(list(zip(population, fitness_scores)), 3)
             parent1 = max(candidates1, key=lambda x: x[1])[0]
 
             candidates2 = random.sample(list(zip(population, fitness_scores)), 3)
             parent2 = max(candidates2, key=lambda x: x[1])[0]
 
-            # 1-Point Crossover
             crossover_point = random.randint(1, chrom_len - 1)
             child = parent1[:crossover_point] + parent2[crossover_point:]
 
-            # Mutation
             if random.random() < mutation_rate:
                 mutation_idx = random.randint(0, chrom_len - 1)
                 child[mutation_idx] = random.choice(actions)

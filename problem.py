@@ -1,31 +1,9 @@
-"""
-problem.py
-Formal problem formulation for Treasure Hunt Grid World (CSAI 301 - Phase I).
-
-Updated objective:
-    The agent wins immediately upon reaching Exit E.
-
-Search state:
-    s = (row, col, 0, 0)
-
-The 4-value tuple is retained for compatibility with the existing project,
-but treasure collection and key ownership are no longer part of the search
-state because they do not affect the goal or legal movement.
-"""
 
 from collections import deque
 
 
 def _build_default_map(rows=40, cols=40):
-    """
-    Builds the default 40x40 map deterministically (no RNG, fully reproducible).
 
-    A regular wall lattice (vertical walls where c%4==3, horizontal walls where
-    r%4==3, with one-cell gaps) leaves the grid fully connected while producing
-    1,101 walkable cells, so the position-only state space is inside the required
-    1,000-10,000 range. Sand (cost 3) and mud (cost 5) are assigned by a fixed
-    arithmetic rule so the map never changes between runs.
-    """
     grid = [["#" if ((c % 4 == 3 and r % 4 != 2) or (r % 4 == 3 and c % 4 != 2)) else "."
              for c in range(cols)] for r in range(rows)]
 
@@ -51,7 +29,6 @@ def _build_default_map(rows=40, cols=40):
 
 
 class TreasureHuntProblem:
-    """Grid world, transition model, step costs, and goal test."""
 
     DEFAULT_MAP = _build_default_map()
 
@@ -91,7 +68,6 @@ class TreasureHuntProblem:
             raise ValueError("The map must contain an exit cell 'E'.")
 
     def _parse_entities(self):
-        """Locate Start, Exit, Key, Door, and Treasures."""
         for r in range(self.rows):
             for c in range(self.cols):
                 cell = self.grid[r][c]
@@ -108,27 +84,14 @@ class TreasureHuntProblem:
                     self.treasures[(r, c)] = int(cell)
 
     def get_initial_state(self):
-        """
-        Initial state.
-        Keep the 4-field tuple for compatibility:
-        (row, col, unused_treasure_mask, unused_key_flag).
-        """
         r, c = self.start_pos
         return (r, c, 0, 0)
 
     def is_goal(self, state):
-        """Goal test: win as soon as the agent reaches Exit E."""
         r, c, _treasure_mask, _has_key = state
         return (r, c) == self.exit_pos
 
     def get_successors(self, state):
-        """
-        Return valid transitions as:
-            (action_name, next_state, step_cost)
-
-        Movement order is deterministic: UP, DOWN, LEFT, RIGHT.
-        The door is traversable; key and treasure collection are not required.
-        """
         r, c, _treasure_mask, _has_key = state
 
         actions = [
@@ -151,8 +114,6 @@ class TreasureHuntProblem:
             if cell == "#":
                 continue
 
-            # Treasure and key fields are kept as zero because they are
-            # intentionally irrelevant to the updated objective.
             next_state = (nr, nc, 0, 0)
             step_cost = self.step_costs[cell]
 
@@ -161,7 +122,6 @@ class TreasureHuntProblem:
         return successors
 
     def count_reachable_states(self):
-        """Count unique reachable position-based states from the start."""
         start = self.get_initial_state()
         seen = {start}
         queue = deque([start])
@@ -177,7 +137,6 @@ class TreasureHuntProblem:
         return len(seen)
 
     def get_state_space_stats(self):
-        """Return map statistics for the updated position-only state model."""
         total_cells = self.rows * self.cols
         wall_cells = sum(row.count("#") for row in self.grid)
         walkable_cells = total_cells - wall_cells
@@ -189,7 +148,6 @@ class TreasureHuntProblem:
             "wall_cells": wall_cells,
             "walkable_cells": walkable_cells,
             "treasure_count": len(self.treasures),
-            # Each walkable coordinate corresponds to one search state.
             "theoretical_states": walkable_cells,
             "reachable_states": self.count_reachable_states(),
         }

@@ -69,15 +69,12 @@ def minimax(
 ):
     player_pos = (player_state[0], player_state[1])
 
-    # Guardian catches the player
     if player_pos == guardian_pos:
         return -10000, None
 
-    # Player reaches the exit
     if problem.is_goal(player_state):
         return 10000, None
 
-    # Depth limit reached
     if depth == 0:
         return evaluate_state(
             problem, player_state, guardian_pos
@@ -200,7 +197,6 @@ def run_minimax_game(problem, depth=4, max_turns=120):
     for turn in range(1, max_turns + 1):
         turns = turn
 
-        # MAX: Player chooses a move
         action, next_state, _ = choose_player_move(
             problem,
             player_state,
@@ -227,7 +223,6 @@ def run_minimax_game(problem, depth=4, max_turns=120):
             result = "Player Wins"
             break
 
-        # MIN: Guardian chooses a move
         guardian_pos = choose_guardian_move(
             problem,
             player_state,

@@ -1,13 +1,3 @@
-"""
-main.py
-Comprehensive benchmarking and comparison entry point for Treasure Hunt Grid World.
-Executes and compares all 9 search methods:
-  1. Uninformed: BFS, DFS, UCS, IDS
-  2. Heuristic (Informed): Greedy Best-First, A*
-  3. Local Search: Hill Climbing, Simulated Annealing, Genetic Algorithm
-
-Prints detailed metrics, writes results to CSV, and generates comparative visualizations.
-"""
 
 import csv
 import os
@@ -20,7 +10,6 @@ from visualizer import plot_explored_and_paths, plot_metrics_comparison
 
 
 def export_csv(results, filepath="results/all_algorithms_metrics.csv"):
-    """Write experimental metrics to a CSV file."""
     directory = os.path.dirname(filepath)
     if directory:
         os.makedirs(directory, exist_ok=True)
@@ -90,15 +79,12 @@ def main():
     print("=" * 78)
 
     algorithm_registry = [
-        # Uninformed Search
         ("BFS", lambda p: bfs(p)),
         ("DFS", lambda p: dfs(p)),
         ("UCS", lambda p: ucs(p)),
         ("IDS", lambda p: ids(p)),
-        # Heuristic Search
         ("Greedy Best-First", lambda p: greedy_best_first(p)),
         ("A*", lambda p: astar(p)),
-        # Local Search
         ("Hill Climbing", lambda p: hill_climbing(p)),
         ("Simulated Annealing", lambda p: simulated_annealing(p)),
         ("Genetic Algorithm", lambda p: genetic_algorithm(p)),
@@ -157,7 +143,6 @@ def main():
         )
         print("=" * 78)
 
-    # Export both files for full compatibility
     export_csv(results, "results/all_algorithms_metrics.csv")
     export_csv(results, "results/phase1_metrics.csv")
 

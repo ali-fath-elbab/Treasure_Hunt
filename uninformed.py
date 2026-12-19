@@ -1,17 +1,3 @@
-"""
-uninformed.py
-From-scratch implementations of uninformed search algorithms:
-BFS, DFS, UCS, and IDS.
-
-All algorithms use the same problem interface:
-    get_initial_state()
-    is_goal(state)
-    get_successors(state)
-
-Optional trace callback:
-    trace(state, expanded_count, frontier_size)
-"""
-
 
 from collections import deque
 import heapq
@@ -30,7 +16,6 @@ def _build_result(
     start_time,
     visited_coords,
 ):
-    """Build a standardized result dictionary."""
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
 
     return {
@@ -48,11 +33,6 @@ def _build_result(
 
 
 def bfs(problem, trace=None):
-    """
-    Breadth-First Search.
-    Complete and optimal in number of steps when all actions have equal cost.
-    It is not guaranteed to minimize weighted path cost.
-    """
     start_time = time.perf_counter()
     initial_state = problem.get_initial_state()
 
@@ -102,11 +82,6 @@ def bfs(problem, trace=None):
 
 
 def dfs(problem, trace=None):
-    """
-    Depth-First Search.
-    Complete on this finite state space, but not optimal.
-    States are marked discovered when pushed to avoid duplicate stack entries.
-    """
     start_time = time.perf_counter()
     initial_state = problem.get_initial_state()
 
@@ -152,7 +127,6 @@ def dfs(problem, trace=None):
                 start_time, visited_coords
             )
 
-        # Reverse so UP is the first successor removed from the LIFO stack.
         for action, next_state, step_cost in reversed(
             problem.get_successors(state)
         ):
@@ -171,10 +145,6 @@ def dfs(problem, trace=None):
 
 
 def ucs(problem, trace=None):
-    """
-    Uniform-Cost Search (Dijkstra's algorithm on the implicit state graph).
-    Complete and optimal for positive step costs.
-    """
     start_time = time.perf_counter()
     initial_state = problem.get_initial_state()
 
@@ -191,7 +161,6 @@ def ucs(problem, trace=None):
         max_frontier_size = max(max_frontier_size, len(frontier))
         cost, _tie_breaker, state, actions, states = heapq.heappop(frontier)
 
-        # Ignore outdated entries in the priority queue.
         if cost > best_cost.get(state, float("inf")):
             continue
 
@@ -235,11 +204,6 @@ def ucs(problem, trace=None):
 
 
 def ids(problem, max_depth=250, trace=None):
-    """
-    Iterative Deepening Search.
-    Repeats depth-limited DFS with increasing limits.
-    Optimal in number of steps for unit-step depth, not weighted path cost.
-    """
     start_time = time.perf_counter()
     initial_state = problem.get_initial_state()
 

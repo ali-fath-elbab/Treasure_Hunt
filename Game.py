@@ -1,23 +1,3 @@
-"""
-Game.py
-Live Pygame visualisation of uninformed, heuristic, and local search algorithms on the
-Treasure Hunt grid defined in problem.py.
-
-Algorithms supported:
-  1. Uninformed: BFS, DFS, UCS, IDS
-  2. Heuristic: Greedy Best-First, A*
-  3. Local Search: Hill Climbing, Simulated Annealing, Genetic Algorithm
-
-Features:
-  - Custom image support: drop your own PNG into assets/agent.png (or agent.png)
-    and assets/goal.png (or goal.png).
-  - Animated walk: after a solution path is found, the agent icon/sprite smoothly
-    walks along the entire path to the goal.
-  - Replay walk button: click "Walk" anytime to replay the agent traversing the path.
-
-UI: clean dark desktop-style dashboard (cards, status pill, stat tiles).
-"""
-
 import ctypes
 import heapq
 import math
@@ -37,11 +17,6 @@ if sys.platform == "win32":
         ctypes.windll.user32.SetProcessDPIAware()
     except Exception:
         pass
-
-
-# ---------------------------------------------------------------------
-# Window and theme
-# ---------------------------------------------------------------------
 
 WIDTH, HEIGHT = 1200, 750
 FPS = 60
@@ -64,8 +39,8 @@ NEUTRAL = (38, 44, 55)
 TILE_BG = (32, 38, 49)
 
 FLOOR = (34, 40, 51)
-SAND = (179, 139, 66)      # Sand - cost 3
-MUD = (133, 91, 69)        # Mud  - cost 5
+SAND = (179, 139, 66)
+MUD = (133, 91, 69)
 WALL = (10, 13, 18)
 GRID_LINE = (46, 53, 66)
 EXPLORED = (70, 130, 200)
@@ -91,11 +66,6 @@ button_font = pygame.font.SysFont(FONT_NAMES, 13, bold=True)
 algo_btn_font = pygame.font.SysFont(FONT_NAMES, 12, bold=True)
 
 START = problem.get_initial_state()
-
-
-# ---------------------------------------------------------------------
-# Layout (derived from window dimensions)
-# ---------------------------------------------------------------------
 
 HEADER_H = 80
 MARGIN = 30
@@ -126,12 +96,9 @@ GAP = 8
 
 
 def split_row(count, y, h, x=INNER_X, width=INNER_W, gap=GAP):
-    """Split a row into `count` equal rectangles."""
     w = (width - gap * (count - 1)) // count
     return [pygame.Rect(x + i * (w + gap), y, w, h) for i in range(count)]
 
-
-# Section 1: algorithm selector
 ALGO_LABEL_Y = SIDE_Y + 14
 
 UNINFORMED_NAMES = ["BFS", "DFS", "UCS", "IDS"]
@@ -151,10 +118,8 @@ ALGO_RECTS.update(HEURISTIC_RECTS)
 ALGO_RECTS.update(LOCAL_RECTS)
 ALGO_RECTS.update(MINIMAX_RECTS)
 
-# Section 2: controls (Play, Pause, Walk, Reset)
 PLAY_RECT, PAUSE_RECT, WALK_RECT, RESET_RECT = split_row(4, SIDE_Y + 138, 34)
 
-# Section 3: speed
 SPEED_Y = SIDE_Y + 182
 RIGHT_EDGE = INNER_X + INNER_W
 PLUS_RECT = pygame.Rect(RIGHT_EDGE - 30, SPEED_Y, 30, 28)
@@ -168,10 +133,6 @@ SEP_2 = TILE_Y + 2 * TILE_H + GAP + 12
 SOLUTION_Y = SEP_2 + 10
 DETAILS_Y = SOLUTION_Y + 28
 
-
-# ---------------------------------------------------------------------
-# Sprites & Custom Image Loader
-# ---------------------------------------------------------------------
 
 AGENT_CANDIDATES = [
     "assets/agent.png",
@@ -199,7 +160,6 @@ goal_mini = None
 
 
 def load_sprite(candidates, size):
-    """Loads and smoothly scales the first found candidate image."""
     for path_str in candidates:
         if os.path.isfile(path_str):
             try:
@@ -224,10 +184,6 @@ def reload_sprites():
 reload_sprites()
 
 
-# ---------------------------------------------------------------------
-# Game state
-# ---------------------------------------------------------------------
-
 algorithm = "BFS"
 explored = []
 path = []
@@ -238,7 +194,6 @@ paused = False
 search_finished = False
 error_message = None
 
-# Animated walk state
 agent_walking = False
 agent_path_index = 0
 walk_progress = 0.0
@@ -260,10 +215,6 @@ minimax_playback = False
 minimax_result = ""
 
 
-# ---------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------
-
 def cell_of(state):
     return (state[0], state[1])
 
@@ -273,7 +224,6 @@ def h_manhattan(state):
 
 
 def emit(state):
-    """Yield a frame only on the first visit to a cell."""
     coord = cell_of(state)
     if coord in yielded_cells:
         return False
@@ -291,7 +241,6 @@ def reconstruct_path(parent, current):
 
 
 def prune_loops(path_states):
-    """Eliminates loops/cycles from a state sequence."""
     seen = {}
     pruned = []
     for s in path_states:
@@ -341,10 +290,6 @@ def reset_search():
     minimax_playback = False
     minimax_result = ""
 
-
-# ---------------------------------------------------------------------
-# Search algorithms
-# ---------------------------------------------------------------------
 
 def bfs():
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
@@ -480,7 +425,6 @@ def ids(max_depth=250):
 
 
 def greedy():
-    """Greedy Best-First Search visualizer generator."""
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
 
     counter = 0
@@ -514,7 +458,6 @@ def greedy():
 
 
 def astar():
-    """A* Search visualizer generator."""
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
 
     counter = 0
@@ -553,7 +496,6 @@ def astar():
 
 
 def hill_climbing():
-    """Hill Climbing with Random Restarts visualizer generator."""
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
 
     frontier_size = 1
@@ -582,7 +524,6 @@ def hill_climbing():
 
             min_h = min(h_manhattan(item[1]) for item in valid)
             if min_h > h_manhattan(curr):
-                # Local minimum trapped
                 break
 
             candidates = [item[1] for item in valid if h_manhattan(item[1]) == min_h]
@@ -603,7 +544,6 @@ def hill_climbing():
 
 
 def simulated_annealing():
-    """Simulated Annealing visualizer generator."""
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
 
     curr = START
@@ -645,7 +585,6 @@ def simulated_annealing():
 
 
 def genetic_algo():
-    """Genetic Algorithm generation-by-generation visualizer generator."""
     global nodes_expanded, nodes_generated, frontier_size, max_frontier
 
     random.seed(42)
@@ -778,7 +717,6 @@ def start_search():
         minimax_result = game["result"]
         minimax_frame_index = 0
 
-        # Build the player's route for display
         path = []
 
         for frame in minimax_history:
@@ -817,7 +755,6 @@ def update_search():
     if not running_search or paused or search_finished:
         return
 
-    # Minimax playback
     if algorithm == "Minimax":
         advance = max(1, steps_per_frame // 3)
 
@@ -833,7 +770,6 @@ def update_search():
 
         return
 
-    # Normal search algorithms
     for _ in range(steps_per_frame):
         try:
             next(search_generator)
@@ -864,13 +800,11 @@ def update_search():
             break
 
 def update_agent_walk():
-    """Smoothly moves the agent icon/sprite along the path to the exit."""
     global agent_walking, agent_path_index, walk_progress
 
     if not agent_walking or paused or not path or len(path) <= 1:
         return
 
-    # Walking speed scales with the user speed setting
     speed = max(0.15, min(1.2, steps_per_frame * 0.10))
     walk_progress += speed
 
@@ -883,10 +817,6 @@ def update_agent_walk():
             agent_walking = False
             walk_progress = 0.0
 
-
-# ---------------------------------------------------------------------
-# Drawing helpers
-# ---------------------------------------------------------------------
 
 def draw_text(value, x, y, color=TEXT, face=font):
     surface = face.render(str(value), True, color)
@@ -922,10 +852,6 @@ def blend(a, b, amount):
 def separator(y):
     pygame.draw.line(screen, BORDER, (INNER_X, y), (INNER_X + INNER_W, y), 1)
 
-
-# ---------------------------------------------------------------------
-# Maze & Character rendering
-# ---------------------------------------------------------------------
 
 def cell_center(row, col):
     return (GRID_X + col * CELL + CELL // 2, GRID_Y + row * CELL + CELL // 2)
@@ -963,7 +889,6 @@ def draw_maze():
 
     radius = max(4, min(10, CELL // 2 - 1))
 
-    # 1. Goal (Custom sprite or glowing star/circle)
     goal_center = cell_center(*problem.exit_pos)
     if goal_sprite:
         screen.blit(
@@ -974,14 +899,11 @@ def draw_maze():
         pygame.draw.circle(screen, ORANGE, goal_center, radius)
         pygame.draw.circle(screen, (255, 255, 255), goal_center, radius, 2)
 
-    # 2. Start marker (always visible)
     start_center = cell_center(*cell_of(START))
     pygame.draw.circle(screen, GREEN, start_center, max(3, radius - 2))
     pygame.draw.circle(screen, (255, 255, 255), start_center, max(3, radius - 2), 1)
 
-    # 3. Determine Agent Position (during idle, exploring, or walking along path)
     
-    # 3. Determine Agent Position
     is_minimax = algorithm == "Minimax" and bool(minimax_history)
 
     if is_minimax:
@@ -1024,7 +946,6 @@ def draw_maze():
     else:
         agent_cx, agent_cy = cell_center(*cell_of(START))
 
-    # 4. Render the Player
     if agent_sprite:
         screen.blit(
             agent_sprite,
@@ -1051,7 +972,6 @@ def draw_maze():
             2,
         )
 
-    # 5. Render the Guardian
     if is_minimax:
         guardian_cx, guardian_cy = cell_center(*guardian_pos)
 
@@ -1144,10 +1064,6 @@ def draw_legend():
         x += item_w
 
 
-# ---------------------------------------------------------------------
-# Header and right panel
-# ---------------------------------------------------------------------
-
 def draw_header():
     pygame.draw.rect(screen, CARD_BG, (0, 0, WIDTH, HEADER_H))
     pygame.draw.line(screen, BORDER, (0, HEADER_H - 1), (WIDTH, HEADER_H - 1), 1)
@@ -1183,7 +1099,6 @@ def draw_header():
 def draw_right_panel():
     card(pygame.Rect(SIDE_X, SIDE_Y, SIDE_W, SIDE_H))
 
-    # Section 1: Algorithm selection
     draw_text("Search Algorithm", INNER_X, ALGO_LABEL_Y, TEXT, heading)
 
     for name, rect in ALGO_RECTS.items():
@@ -1201,14 +1116,12 @@ def draw_right_panel():
         else:
             button(name, rect, NEUTRAL, TEXT, face=algo_btn_font)
 
-    # Section 2: Main controls (Play, Pause, Walk, Reset)
     button("Play", PLAY_RECT, GREEN, (255, 255, 255), enabled=not running_search)
     button("Resume" if paused else "Pause", PAUSE_RECT, ORANGE, (255, 255, 255),
            enabled=(running_search or agent_walking))
     button("Walk", WALK_RECT, CYAN, (255, 255, 255), enabled=(bool(path) and not running_search))
     button("Reset", RESET_RECT, RED, (255, 255, 255))
 
-    # Section 3: Speed control
     draw_text("Speed", INNER_X, SPEED_Y + 4, TEXT, heading)
     draw_text("steps/frame", INNER_X + 62, SPEED_Y + 7, MUTED, tiny)
     button("-", MINUS_RECT, NEUTRAL)
@@ -1218,7 +1131,6 @@ def draw_right_panel():
 
     separator(SEP_1)
 
-    # Section 4: Statistics
     draw_text("Search statistics", INNER_X, STATS_Y, TEXT, heading)
     metrics = [
         ("Expanded", f"{nodes_expanded:,}"),
@@ -1238,7 +1150,6 @@ def draw_right_panel():
 
     separator(SEP_2)
 
-    # Section 5: Solution
     draw_text("Solution", INNER_X, SOLUTION_Y, TEXT, heading)
     details = [
         ("Path length", max(len(path) - 1, 0)),
@@ -1254,7 +1165,6 @@ def draw_right_panel():
         draw_text(label, x, y, MUTED, tiny)
         draw_text(value, x + 105, y, TEXT, small)
 
-    # Result message
     if search_finished:
         msg_y = SIDE_Y + SIDE_H - 30
         if error_message:
@@ -1266,10 +1176,6 @@ def draw_right_panel():
         else:
             draw_text("No route to the exit was found.", INNER_X, msg_y, RED, small)
 
-
-# ---------------------------------------------------------------------
-# Main loop
-# ---------------------------------------------------------------------
 
 def main():
     global algorithm, paused, steps_per_frame
